@@ -1,0 +1,155 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global Safety Net (default deny)
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Reuseable global functions
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isEmailVerified() {
+      return request.auth.token.email_verified == true;
+    }
+
+    // In a production environment, checking isAdmin can scan an admin collection
+    function isAdmin() {
+      return isSignedIn() && exists(/databases/$(database)/documents/admins/$(request.auth.uid));
+    }
+
+    // Validations helper for User
+    function isValidUser(user) {
+      return user.userId == request.auth.uid 
+        && user.email is string
+        && user.email.size() <= 256
+        && user.name is string
+        && user.name.size() <= 100
+        && user.points is number
+        && user.points >= 0
+        && user.balanceUSD is number
+        && user.balanceUSD >= 0
+        && user.role in ['viewer', 'creator', 'admin'];
+    }
+
+    // --- Users ---
+    match /users/{userId} {
+      allow read: if isSignedIn();
+      allow create: if isOwner(userId) && isValidUser(incoming());
+      allow update: if isOwner(userId) && isValidUser(incoming()) && (
+        // Restrict changing roles directly without verification
+        (!incoming().diff(existing()).affectedKeys().hasAny(['role', 'balanceUSD', 'points']) || isAdmin())
+      );
+      allow delete: if isAdmin();
+    }
+
+    // --- Videos ---
+    function isValidVideo(video) {
+      return video.videoId is string
+        && video.videoId.size() <= 128
+        && video.url is string
+        && video.url.size() <= 500
+        && video.creatorId == request.auth.uid
+        && video.targetCountry is string
+        && video.budgetUSD is number
+        && video.requiredViews is number;
+    }
+
+    match /videos/{videoId} {
+      allow read: if true; // Publicly readable for streaming feeds
+      allow create: if isSignedIn() && isValidVideo(incoming());
+      allow update: if isSignedIn() && (
+        isOwner(existing().creatorId) && isValidVideo(incoming()) ||
+        // Also allow updating of views counts or status increments specifically
+        (incoming().diff(existing()).affectedKeys().hasOnly(['currentViews', 'status']))
+      );
+      allow delete: if isSignedIn() && (isOwner(existing().creatorId) || isAdmin());
+    }
+
+    // --- Views ---
+    function isValidView(view) {
+      return view.viewId is string
+        && view.videoId is string
+        && view.viewerId == request.auth.uid
+        && view.aiScore is number
+        && view.pointsAwarded is number;
+    }
+
+    match /views/{viewId} {
+      allow read: if isSignedIn() && (isOwner(existing().viewerId) || isAdmin());
+      allow create: if isSignedIn() && isValidView(incoming());
+      allow update: if isAdmin();
+      allow delete: if isAdmin();
+    }
+
+    // --- Likes ---
+    match /likes/{likeId} {
+      allow read: if true;
+      allow create: if isSignedIn() && incoming().userId == request.auth.uid;
+      allow delete: if isSignedIn() && (existing().userId == request.auth.uid || isAdmin());
+    }
+
+    // --- Comments ---
+    match /comments/{commentId} {
+      allow read: if true;
+      allow create: if isSignedIn() && incoming().userId == request.auth.uid && incoming().text.size() <= 500;
+      allow delete: if isSignedIn() && (existing().userId == request.auth.uid || isAdmin());
+    }
+
+    // --- Transactions & Ledger ---
+    match /transactions/{txId} {
+      allow read: if isSignedIn() && (isOwner(existing().userId) || isAdmin());
+      allow create: if isSignedIn() && incoming().userId == request.auth.uid && incoming().points is number;
+      allow update, delete: if isAdmin();
+    }
+
+    // --- Deposits ---
+    match /deposits/{depositId} {
+      allow read: if isSignedIn() && (isOwner(existing().userId) || isAdmin());
+      allow create: if isSignedIn() && incoming().userId == request.auth.uid && incoming().amountUSD > 0;
+      allow update: if isAdmin();
+      allow delete: if isAdmin();
+    }
+
+    // --- Withdrawals ---
+    match /withdrawals/{withdrawalId} {
+      allow read: if isSignedIn() && (isOwner(existing().userId) || isAdmin());
+      allow create: if isSignedIn() && incoming().userId == request.auth.uid && incoming().amountUSD > 0;
+      allow update: if isAdmin();
+      allow delete: if isAdmin();
+    }
+
+    // --- Referrals ---
+    match /referrals/{referralId} {
+      allow read: if isSignedIn() && (isOwner(existing().referrerId) || isOwner(existing().referredId) || isAdmin());
+      allow create: if isSignedIn() && incoming().referredId == request.auth.uid;
+      allow update, delete: if isAdmin();
+    }
+
+    // --- AI Scores Logging ---
+    match /aiscores/{scoreId} {
+      allow read: if isSignedIn() && (isOwner(existing().userId) || isAdmin());
+      allow create: if isSignedIn() && incoming().userId == request.auth.uid;
+      allow update, delete: if isAdmin();
+    }
+  }
+}

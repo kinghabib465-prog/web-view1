@@ -1,0 +1,212 @@
+{
+  "entities": {
+    "User": {
+      "title": "User",
+      "description": "User account containing balance, roles, security settings, and referral data.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "email": { "type": "string", "format": "email" },
+        "name": { "type": "string" },
+        "photoURL": { "type": "string" },
+        "role": { "type": "string", "enum": ["viewer", "creator", "admin"] },
+        "points": { "type": "number" },
+        "balanceUSD": { "type": "number" },
+        "referredBy": { "type": "string" },
+        "referralCode": { "type": "string" },
+        "referralsCount": { "type": "number" },
+        "referralEarnings": { "type": "number" },
+        "emailVerified": { "type": "boolean" },
+        "twoFactorEnabled": { "type": "boolean" },
+        "antiBotScore": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "email", "name", "role", "points", "balanceUSD", "referralCode"]
+    },
+    "Video": {
+      "title": "Video",
+      "description": "Video campaign added by a creator, targeted to a specific state/country.",
+      "type": "object",
+      "properties": {
+        "videoId": { "type": "string" },
+        "url": { "type": "string" },
+        "platform": { "type": "string", "enum": ["tiktok", "youtube", "instagram"] },
+        "title": { "type": "string" },
+        "thumbnail": { "type": "string" },
+        "creatorId": { "type": "string" },
+        "targetCountry": { "type": "string" },
+        "budgetUSD": { "type": "number" },
+        "pointsPerView": { "type": "number" },
+        "requiredViews": { "type": "number" },
+        "currentViews": { "type": "number" },
+        "durationSeconds": { "type": "number" },
+        "isVertical": { "type": "boolean" },
+        "status": { "type": "string", "enum": ["active", "paused", "completed"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["videoId", "url", "platform", "creatorId", "targetCountry", "budgetUSD", "requiredViews", "currentViews"]
+    },
+    "View": {
+      "title": "View",
+      "description": "Information about a video watch event completed by a viewer.",
+      "type": "object",
+      "properties": {
+        "viewId": { "type": "string" },
+        "videoId": { "type": "string" },
+        "viewerId": { "type": "string" },
+        "watchDuration": { "type": "number" },
+        "percentCompleted": { "type": "number" },
+        "country": { "type": "string" },
+        "ipAddress": { "type": "string" },
+        "vpnDetected": { "type": "boolean" },
+        "botDetected": { "type": "boolean" },
+        "aiScore": { "type": "number" },
+        "pointsAwarded": { "type": "number" },
+        "interacted": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["viewId", "videoId", "viewerId", "watchDuration", "country", "aiScore", "pointsAwarded"]
+    },
+    "Like": {
+      "title": "Like",
+      "description": "Like social action on a video campaign.",
+      "type": "object",
+      "properties": {
+        "likeId": { "type": "string" },
+        "videoId": { "type": "string" },
+        "userId": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["likeId", "videoId", "userId"]
+    },
+    "Comment": {
+      "title": "Comment",
+      "description": "Comment social action on a video campaign.",
+      "type": "object",
+      "properties": {
+        "commentId": { "type": "string" },
+        "videoId": { "type": "string" },
+        "userId": { "type": "string" },
+        "userName": { "type": "string" },
+        "text": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["commentId", "videoId", "userId", "text"]
+    },
+    "Transaction": {
+      "title": "Transaction",
+      "description": "General user transaction, e.g. point conversion, referral payout.",
+      "type": "object",
+      "properties": {
+        "txId": { "type": "string" },
+        "userId": { "type": "string" },
+        "type": { "type": "string", "enum": ["convert_points", "referral_bonus"] },
+        "amountUSD": { "type": "number" },
+        "points": { "type": "number" },
+        "status": { "type": "string", "enum": ["completed"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["txId", "userId", "type", "amountUSD", "createdAt"]
+    },
+    "Deposit": {
+      "title": "Deposit",
+      "description": "Deposit to creator account to fund video campaigns.",
+      "type": "object",
+      "properties": {
+        "depositId": { "type": "string" },
+        "userId": { "type": "string" },
+        "amountUSD": { "type": "number" },
+        "method": { "type": "string", "enum": ["visa", "mastercard", "usdt_trc20", "usdt_bep20"] },
+        "details": { "type": "string" },
+        "status": { "type": "string", "enum": ["pending", "completed", "failed"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["depositId", "userId", "amountUSD", "method", "status", "createdAt"]
+    },
+    "Withdrawal": {
+      "title": "Withdrawal",
+      "description": "Withdrawal request of earnings.",
+      "type": "object",
+      "properties": {
+        "withdrawalId": { "type": "string" },
+        "userId": { "type": "string" },
+        "amountUSD": { "type": "number" },
+        "method": { "type": "string", "enum": ["usdt", "visa"] },
+        "address": { "type": "string" },
+        "status": { "type": "string", "enum": ["pending", "approved", "rejected"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["withdrawalId", "userId", "amountUSD", "method", "address", "status", "createdAt"]
+    },
+    "Referral": {
+      "title": "Referral",
+      "description": "Relationship between the inviter and invitee.",
+      "type": "object",
+      "properties": {
+        "referralId": { "type": "string" },
+        "referrerId": { "type": "string" },
+        "referredId": { "type": "string" },
+        "email": { "type": "string" },
+        "commissionGained": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["referralId", "referrerId", "referredId", "createdAt"]
+    },
+    "AIScore": {
+      "title": "AIScore",
+      "description": "AI analysis logs of users watch sessions.",
+      "type": "object",
+      "properties": {
+        "scoreId": { "type": "string" },
+        "userId": { "type": "string" },
+        "averageScore": { "type": "number" },
+        "testsPassed": { "type": "number" },
+        "testsFailed": { "type": "number" },
+        "lastCheckedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["scoreId", "userId", "averageScore", "lastCheckedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": "User",
+      "description": "User documents mapping."
+    },
+    "/videos/{videoId}": {
+      "schema": "Video",
+      "description": "Video campaign documents."
+    },
+    "/views/{viewId}": {
+      "schema": "View",
+      "description": "Logging views for analytics and point assignment."
+    },
+    "/likes/{likeId}": {
+      "schema": "Like",
+      "description": "Likes on videos."
+    },
+    "/comments/{commentId}": {
+      "schema": "Comment",
+      "description": "Comments on videos."
+    },
+    "/transactions/{txId}": {
+      "schema": "Transaction",
+      "description": "Point conversions and referral transactions."
+    },
+    "/deposits/{depositId}": {
+      "schema": "Deposit",
+      "description": "Deposits by creators."
+    },
+    "/withdrawals/{withdrawalId}": {
+      "schema": "Withdrawal",
+      "description": "Earnings withdrawal requests."
+    },
+    "/referrals/{referralId}": {
+      "schema": "Referral",
+      "description": "Recorded referral invites."
+    },
+    "/aiscores/{scoreId}": {
+      "schema": "AIScore",
+      "description": "Log of AI bot detect and trust scores."
+    }
+  }
+}

@@ -1,0 +1,6 @@
+{
+  "name": "CreatorBoost AI",
+  "description": "Global platform for video reach with real views, AI-driven bot-detection,points earning, and a TikTok-style viewing feed.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
